@@ -38,6 +38,14 @@ public class RibbonClientConfigurationRegistrar implements ImportBeanDefinitionR
 	 */
 	@Override
 	public void registerBeanDefinitions(AnnotationMetadata metadata, BeanDefinitionRegistry registry) {
+		// 我们在使用@RibbonClients注解的时候，可以单独为微服务配置Ribbon的配置，如下所示
+		//@RibbonClients(value = {
+		//@RibbonClient(name = "mall‐order",configuration = RibbonConfig.class),
+		//@RibbonClient(name = "mall‐account",configuration = RibbonConfig.class)
+		//})
+		// 还可以统一设置默认，如下所示：
+		// @RibbonClients(defaultConfiguration = { RibbonConfig.class})
+		// 下面这个注册BeanDefiniion将这些配置注册为RibbonClientSpecification类型的Bean
 		Map<String, Object> attrs = metadata.getAnnotationAttributes(RibbonClients.class.getName(), true);
 		if (attrs != null && attrs.containsKey("value")) {
 			AnnotationAttributes[] clients = (AnnotationAttributes[]) attrs.get("value");
@@ -45,6 +53,7 @@ public class RibbonClientConfigurationRegistrar implements ImportBeanDefinitionR
 				registerClientConfiguration(registry, getClientName(client), client.get("configuration"));
 			}
 		}
+		// 默认配置
 		if (attrs != null && attrs.containsKey("defaultConfiguration")) {
 			String name;
 			if (metadata.hasEnclosingClass()) {
@@ -77,8 +86,9 @@ public class RibbonClientConfigurationRegistrar implements ImportBeanDefinitionR
 
 	/**
 	 * 注入{@link RibbonClientSpecification}的BeanDefinition，搞半天RibbonAutoConfiguration里面的
+	 * <p>
+	 * //@Autowired(required = false) private List<RibbonClientSpecification> configurations = new ArrayList<>();由这里产生的。
 	 *
-	 * 	//@Autowired(required = false) private List<RibbonClientSpecification> configurations = new ArrayList<>();由这里产生的。
 	 * @param registry
 	 * @param name
 	 * @param configuration

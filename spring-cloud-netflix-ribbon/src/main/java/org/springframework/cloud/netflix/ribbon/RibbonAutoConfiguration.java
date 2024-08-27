@@ -70,11 +70,18 @@ public class RibbonAutoConfiguration {
 	}
 
 	/**
-	 * 是由标记了{@link RibbonClients} 注解的类，解析获取的
+	 * 是由标记了{@link RibbonClients} 注解的类，解析获取的。参考：{@link RibbonClientConfigurationRegistrar} 源码解析
+	 * <p>
+	 * 前置条件：使用Nacos作为注册中心，使用Ribbon作为客户端负载均衡器
+	 * configurations会加载两个对象：RibbonAutoConfiguration、NacosRibbonClientConfiguration
+	 * </p>
 	 */
 	@Autowired(required = false)
 	private List<RibbonClientSpecification> configurations = new ArrayList<>();
 
+	/**
+	 * 饥饿加载配置
+	 */
 	@Autowired
 	private RibbonEagerLoadProperties ribbonEagerLoadProperties;
 
@@ -83,6 +90,11 @@ public class RibbonAutoConfiguration {
 		return HasFeatures.namedFeature("Ribbon", Ribbon.class);
 	}
 
+	/**
+	 * 创建微服务父子容器，以及创建负载均衡器
+	 *
+	 * @return
+	 */
 	@Bean
 	@ConditionalOnMissingBean
 	public SpringClientFactory springClientFactory() {
@@ -97,6 +109,12 @@ public class RibbonAutoConfiguration {
 		return new RibbonLoadBalancerClient(springClientFactory());
 	}
 
+	/**
+	 * Ribbon负载平衡重试工厂
+	 *
+	 * @param clientFactory
+	 * @return
+	 */
 	@Bean
 	@ConditionalOnClass(name = "org.springframework.retry.support.RetryTemplate")
 	@ConditionalOnMissingBean
@@ -110,6 +128,15 @@ public class RibbonAutoConfiguration {
 		return new PropertiesFactory();
 	}
 
+	/**
+	 * 饥饿加载配置
+	 *
+	 * <p>
+	 * 如果我们配置了饥饿加载的微服务名称，这里会提前将微服务的父子容器、以及创建负载均衡器给创建出来
+	 * </p>
+	 *
+	 * @return
+	 */
 	@Bean
 	@ConditionalOnProperty("ribbon.eager-load.enabled")
 	public RibbonApplicationContextInitializer ribbonApplicationContextInitializer() {
