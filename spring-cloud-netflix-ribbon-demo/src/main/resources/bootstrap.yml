@@ -1,0 +1,9 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: www.rimxns.nacos.cn:9000
+        namespace: rimxns_local
+        metadata:
+          management:
+            context-path: ${server.servlet.context-path}/actuator

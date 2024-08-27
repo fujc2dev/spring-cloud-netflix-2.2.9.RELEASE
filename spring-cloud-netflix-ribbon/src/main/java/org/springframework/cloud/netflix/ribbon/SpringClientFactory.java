@@ -40,14 +40,16 @@ public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecifi
 	static final String NAMESPACE = "ribbon";
 
 	public SpringClientFactory() {
+		// 子容器 NamedContextFactory
 		super(RibbonClientConfiguration.class, NAMESPACE, "ribbon.client.name");
 	}
 
 	/**
 	 * Get the rest client associated with the name.
-	 * @param name name to search by
+	 *
+	 * @param name        name to search by
 	 * @param clientClass the class of the client bean
-	 * @param <C> {@link IClient} subtype
+	 * @param <C>         {@link IClient} subtype
 	 * @return {@link IClient} instance
 	 * @throws RuntimeException if any error occurs
 	 */
@@ -57,6 +59,7 @@ public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecifi
 
 	/**
 	 * Get the load balancer associated with the name.
+	 *
 	 * @param name name to search by
 	 * @return {@link ILoadBalancer} instance
 	 * @throws RuntimeException if any error occurs
@@ -67,6 +70,7 @@ public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecifi
 
 	/**
 	 * Get the client config associated with the name.
+	 *
 	 * @param name name to search by
 	 * @return {@link IClientConfig} instance
 	 * @throws RuntimeException if any error occurs
@@ -77,6 +81,7 @@ public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecifi
 
 	/**
 	 * Get the load balancer context associated with the name.
+	 *
 	 * @param serviceId id of the service to search by
 	 * @return {@link RibbonLoadBalancerContext} instance
 	 * @throws RuntimeException if any error occurs
@@ -89,15 +94,13 @@ public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecifi
 		return instantiateWithConfig(null, clazz, config);
 	}
 
-	static <C> C instantiateWithConfig(AnnotationConfigApplicationContext context,
-			Class<C> clazz, IClientConfig config) {
+	static <C> C instantiateWithConfig(AnnotationConfigApplicationContext context, Class<C> clazz, IClientConfig config) {
 		C result = null;
 
 		try {
 			Constructor<C> constructor = clazz.getConstructor(IClientConfig.class);
 			result = constructor.newInstance(config);
-		}
-		catch (Throwable e) {
+		} catch (Throwable e) {
 			// Ignored
 		}
 
@@ -116,6 +119,18 @@ public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecifi
 		return result;
 	}
 
+	/**
+	 * DynamicServerListLoadBalancer 负载均衡器
+	 *
+	 * <p>
+	 * 由自动装载的 {@link } 自动注入
+	 * </p>
+	 *
+	 * @param name 微服务名称
+	 * @param type 负载均衡器类型
+	 * @param <C>
+	 * @return DynamicServerListLoadBalancer
+	 */
 	@Override
 	public <C> C getInstance(String name, Class<C> type) {
 		C instance = super.getInstance(name, type);

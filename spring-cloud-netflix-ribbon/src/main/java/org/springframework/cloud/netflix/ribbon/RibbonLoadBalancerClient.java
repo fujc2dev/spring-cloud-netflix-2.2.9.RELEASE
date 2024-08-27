@@ -52,8 +52,7 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 	public URI reconstructURI(ServiceInstance instance, URI original) {
 		Assert.notNull(instance, "instance can not be null");
 		String serviceId = instance.getServiceId();
-		RibbonLoadBalancerContext context = this.clientFactory
-				.getLoadBalancerContext(serviceId);
+		RibbonLoadBalancerContext context = this.clientFactory.getLoadBalancerContext(serviceId);
 
 		URI uri;
 		Server server;
@@ -61,14 +60,11 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 			RibbonServer ribbonServer = (RibbonServer) instance;
 			server = ribbonServer.getServer();
 			uri = updateToSecureConnectionIfNeeded(original, ribbonServer);
-		}
-		else {
-			server = new Server(instance.getScheme(), instance.getHost(),
-					instance.getPort());
+		} else {
+			server = new Server(instance.getScheme(), instance.getHost(), instance.getPort());
 			IClientConfig clientConfig = clientFactory.getClientConfig(serviceId);
 			ServerIntrospector serverIntrospector = serverIntrospector(serviceId);
-			uri = updateToSecureConnectionIfNeeded(original, clientConfig,
-					serverIntrospector, server);
+			uri = updateToSecureConnectionIfNeeded(original, clientConfig, serverIntrospector, server);
 		}
 		return context.reconstructURIWithServer(server, uri);
 	}
@@ -80,8 +76,9 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 
 	/**
 	 * New: Select a server using a 'key'.
+	 *
 	 * @param serviceId of the service to choose an instance for
-	 * @param hint to specify the service instance
+	 * @param hint      to specify the service instance
 	 * @return the selected {@link ServiceInstance}
 	 */
 	public ServiceInstance choose(String serviceId, Object hint) {
@@ -89,13 +86,11 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 		if (server == null) {
 			return null;
 		}
-		return new RibbonServer(serviceId, server, isSecure(server, serviceId),
-				serverIntrospector(serviceId).getMetadata(server));
+		return new RibbonServer(serviceId, server, isSecure(server, serviceId), serverIntrospector(serviceId).getMetadata(server));
 	}
 
 	@Override
-	public <T> T execute(String serviceId, LoadBalancerRequest<T> request)
-			throws IOException {
+	public <T> T execute(String serviceId, LoadBalancerRequest<T> request) throws IOException {
 		return execute(serviceId, request, null);
 	}
 
@@ -104,30 +99,30 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 	 * the last parameter to not mess with the `execute(serviceId, ServiceInstance,
 	 * request)` method. This somewhat breaks the fluent coding style when using a lambda
 	 * to define the LoadBalancerRequest.
-	 * @param <T> returned request execution result type
+	 *
+	 * @param <T>       returned request execution result type
 	 * @param serviceId id of the service to execute the request to
-	 * @param request to be executed
-	 * @param hint used to choose appropriate {@link Server} instance
+	 * @param request   to be executed
+	 * @param hint      used to choose appropriate {@link Server} instance
 	 * @return request execution result
 	 * @throws IOException executing the request may result in an {@link IOException}
 	 */
-	public <T> T execute(String serviceId, LoadBalancerRequest<T> request, Object hint)
-			throws IOException {
+	public <T> T execute(String serviceId, LoadBalancerRequest<T> request, Object hint) throws IOException {
+		// 根据微服务名称去拿一个负载均衡器
+		// 微服务名字对应一个负载均衡器，就是我们可以为不同的微服务设置负载均衡策略
+		// 不同的LoadBalancer对应不同的Spring Contect（用于配置隔离）
 		ILoadBalancer loadBalancer = getLoadBalancer(serviceId);
 		Server server = getServer(loadBalancer, hint);
 		if (server == null) {
 			throw new IllegalStateException("No instances available for " + serviceId);
 		}
-		RibbonServer ribbonServer = new RibbonServer(serviceId, server,
-				isSecure(server, serviceId),
-				serverIntrospector(serviceId).getMetadata(server));
+		RibbonServer ribbonServer = new RibbonServer(serviceId, server, isSecure(server, serviceId), serverIntrospector(serviceId).getMetadata(server));
 
 		return execute(serviceId, ribbonServer, request);
 	}
 
 	@Override
-	public <T> T execute(String serviceId, ServiceInstance serviceInstance,
-			LoadBalancerRequest<T> request) throws IOException {
+	public <T> T execute(String serviceId, ServiceInstance serviceInstance, LoadBalancerRequest<T> request) throws IOException {
 		Server server = null;
 		if (serviceInstance instanceof RibbonServer) {
 			server = ((RibbonServer) serviceInstance).getServer();
@@ -136,8 +131,7 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 			throw new IllegalStateException("No instances available for " + serviceId);
 		}
 
-		RibbonLoadBalancerContext context = this.clientFactory
-				.getLoadBalancerContext(serviceId);
+		RibbonLoadBalancerContext context = this.clientFactory.getLoadBalancerContext(serviceId);
 		RibbonStatsRecorder statsRecorder = new RibbonStatsRecorder(context, server);
 
 		try {
@@ -149,8 +143,7 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 		catch (IOException ex) {
 			statsRecorder.recordStats(ex);
 			throw ex;
-		}
-		catch (Exception ex) {
+		} catch (Exception ex) {
 			statsRecorder.recordStats(ex);
 			ReflectionUtils.rethrowRuntimeException(ex);
 		}
@@ -158,8 +151,7 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 	}
 
 	private ServerIntrospector serverIntrospector(String serviceId) {
-		ServerIntrospector serverIntrospector = this.clientFactory.getInstance(serviceId,
-				ServerIntrospector.class);
+		ServerIntrospector serverIntrospector = this.clientFactory.getInstance(serviceId, ServerIntrospector.class);
 		if (serverIntrospector == null) {
 			serverIntrospector = new DefaultServerIntrospector();
 		}
@@ -189,6 +181,12 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 		return loadBalancer.chooseServer(hint != null ? hint : "default");
 	}
 
+	/**
+	 * 获取给定 serviceId 的负载均衡器。
+	 *
+	 * @param serviceId 微服务名称
+	 * @return 负载均衡器
+	 */
 	protected ILoadBalancer getLoadBalancer(String serviceId) {
 		return this.clientFactory.getLoadBalancer(serviceId);
 	}
@@ -210,8 +208,7 @@ public class RibbonLoadBalancerClient implements LoadBalancerClient {
 			this(serviceId, server, false, Collections.emptyMap());
 		}
 
-		public RibbonServer(String serviceId, Server server, boolean secure,
-				Map<String, String> metadata) {
+		public RibbonServer(String serviceId, Server server, boolean secure, Map<String, String> metadata) {
 			this.serviceId = serviceId;
 			this.server = server;
 			this.secure = secure;

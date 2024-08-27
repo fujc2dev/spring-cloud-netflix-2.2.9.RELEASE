@@ -59,16 +59,19 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 @Conditional(RibbonAutoConfiguration.RibbonClassesConditions.class)
 @RibbonClients
-@AutoConfigureAfter(
-		name = "org.springframework.cloud.netflix.eureka.EurekaClientAutoConfiguration")
-@AutoConfigureBefore({ LoadBalancerAutoConfiguration.class,
-		AsyncLoadBalancerAutoConfiguration.class })
-@EnableConfigurationProperties({ RibbonEagerLoadProperties.class,
-		ServerIntrospectorProperties.class })
-@ConditionalOnProperty(value = "spring.cloud.loadbalancer.ribbon.enabled",
-		havingValue = "true", matchIfMissing = true)
+@AutoConfigureAfter(name = "org.springframework.cloud.netflix.eureka.EurekaClientAutoConfiguration")
+@AutoConfigureBefore({LoadBalancerAutoConfiguration.class, AsyncLoadBalancerAutoConfiguration.class})
+@EnableConfigurationProperties({RibbonEagerLoadProperties.class, ServerIntrospectorProperties.class})
+@ConditionalOnProperty(value = "spring.cloud.loadbalancer.ribbon.enabled", havingValue = "true", matchIfMissing = true)
 public class RibbonAutoConfiguration {
 
+	public RibbonAutoConfiguration() {
+		System.out.println("RibbonAutoConfiguration");
+	}
+
+	/**
+	 * 是由标记了{@link RibbonClients} 注解的类，解析获取的
+	 */
 	@Autowired(required = false)
 	private List<RibbonClientSpecification> configurations = new ArrayList<>();
 
@@ -97,8 +100,7 @@ public class RibbonAutoConfiguration {
 	@Bean
 	@ConditionalOnClass(name = "org.springframework.retry.support.RetryTemplate")
 	@ConditionalOnMissingBean
-	public LoadBalancedRetryFactory loadBalancedRetryPolicyFactory(
-			final SpringClientFactory clientFactory) {
+	public LoadBalancedRetryFactory loadBalancedRetryPolicyFactory(final SpringClientFactory clientFactory) {
 		return new RibbonLoadBalancedRetryFactory(clientFactory);
 	}
 
@@ -111,8 +113,7 @@ public class RibbonAutoConfiguration {
 	@Bean
 	@ConditionalOnProperty("ribbon.eager-load.enabled")
 	public RibbonApplicationContextInitializer ribbonApplicationContextInitializer() {
-		return new RibbonApplicationContextInitializer(springClientFactory(),
-				ribbonEagerLoadProperties.getClients());
+		return new RibbonApplicationContextInitializer(springClientFactory(), ribbonEagerLoadProperties.getClients());
 	}
 
 	@Configuration(proxyBeanMethods = false)
@@ -124,10 +125,8 @@ public class RibbonAutoConfiguration {
 		private SpringClientFactory springClientFactory;
 
 		@Bean
-		public RestTemplateCustomizer restTemplateCustomizer(
-				final RibbonClientHttpRequestFactory ribbonClientHttpRequestFactory) {
-			return restTemplate -> restTemplate
-					.setRequestFactory(ribbonClientHttpRequestFactory);
+		public RestTemplateCustomizer restTemplateCustomizer(final RibbonClientHttpRequestFactory ribbonClientHttpRequestFactory) {
+			return restTemplate -> restTemplate.setRequestFactory(ribbonClientHttpRequestFactory);
 		}
 
 		@Bean
@@ -139,7 +138,7 @@ public class RibbonAutoConfiguration {
 
 	// TODO: support for autoconfiguring restemplate to use apache http client or okhttp
 
-	@Target({ ElementType.TYPE, ElementType.METHOD })
+	@Target({ElementType.TYPE, ElementType.METHOD})
 	@Retention(RetentionPolicy.RUNTIME)
 	@Documented
 	@Conditional(OnRibbonRestClientCondition.class)

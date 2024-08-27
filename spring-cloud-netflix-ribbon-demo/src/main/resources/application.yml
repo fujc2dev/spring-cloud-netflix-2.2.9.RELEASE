@@ -1,0 +1,7 @@
+spring:
+  application:
+    # 创建后自己可以修改
+    name: lyrcsoft-ribbon-demo
+server:
+  port: 8081
+
