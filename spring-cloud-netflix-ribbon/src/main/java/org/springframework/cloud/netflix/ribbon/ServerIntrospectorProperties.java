@@ -28,7 +28,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("ribbon")
 public class ServerIntrospectorProperties {
-
+	/**
+	 * 默认安全端口列表
+	 */
 	private List<Integer> securePorts = Arrays.asList(443, 8443);
 
 	public List<Integer> getSecurePorts() {

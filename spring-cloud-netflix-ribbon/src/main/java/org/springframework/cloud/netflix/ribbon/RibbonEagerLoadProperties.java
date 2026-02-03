@@ -21,16 +21,25 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Configuration Properties to indicate which Ribbon configurations should be eagerly
- * loaded up.
+ * 在 Spring Cloud Ribbon 中， * Ribbon 客户端（如 RestTemplate 或 FeignClient）默认采用懒加载(Lazy Initialization)机制。
+ * <p>
+ * RibbonEagerLoadProperties 的核心作用是提前初始化关键组件，彻底解决首次调用时因组件初始化导致的性能损耗。
+ * </p>
+ * <p>
+ * 也就是说说，我们在使用openfeign的时候，如果对于一些核心服务，可以给予提前初始化，从而避免首次调用时因组件初始化导致的性能损耗。
+ * </p>
  *
  * @author Biju Kunjummen
  */
 @ConfigurationProperties(prefix = "ribbon.eager-load")
 public class RibbonEagerLoadProperties {
-
+	/**
+	 * 默认禁用预加载，避免无谓的性能开销
+	 */
 	private boolean enabled = false;
-
+	/**
+	 * 动态服务列表（如 serviceA,serviceB），决定哪些 Ribbon 客户端需预初始化
+	 */
 	private List<String> clients;
 
 	public boolean isEnabled() {

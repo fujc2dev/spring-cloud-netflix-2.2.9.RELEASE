@@ -28,7 +28,6 @@ import javax.annotation.Resource;
  */
 @RestController
 @RequestMapping("/test")
-
 public class MyOrderTestController implements ApplicationContextAware {
 
 	private ApplicationContext applicationContext;

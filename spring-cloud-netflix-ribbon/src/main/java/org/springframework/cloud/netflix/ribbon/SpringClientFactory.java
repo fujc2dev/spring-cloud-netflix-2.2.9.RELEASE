@@ -28,19 +28,24 @@ import org.springframework.cloud.context.named.NamedContextFactory;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 /**
- * A factory that creates client, load balancer and client configuration instances. It
- * creates a Spring ApplicationContext per client name, and extracts the beans that it
- * needs from there.
+ * 创建 Ribbon 客户端组件的中央工厂，管理每个服务的独立Spring子容器。
+ * <p>
+ * 每个服务一个Spring子容器，管理服务实例的配置信息(RibbonClientConfiguration)
+ * </p>
+ * <p>
+ * Ribbon 能够为每个微服务提供独立配置的核心基础设施。
+ * </p>
  *
- * @author Spencer Gibb
- * @author Dave Syer
+ * @return
  */
 public class SpringClientFactory extends NamedContextFactory<RibbonClientSpecification> {
 
 	static final String NAMESPACE = "ribbon";
 
 	public SpringClientFactory() {
-		// 子容器 NamedContextFactory
+		// (Class<?> defaultConfigType: 这个可以理解为AnnotationConfigApplicationContext传的AppConfig.class
+		// String propertySourceName: 环境隔离墙，就给这个环境变量取一个名字。与前面学习SpringCloud时，设置是bootstrap一个意思
+		// String propertyName: 具体的环境变量名称
 		super(RibbonClientConfiguration.class, NAMESPACE, "ribbon.client.name");
 	}
 

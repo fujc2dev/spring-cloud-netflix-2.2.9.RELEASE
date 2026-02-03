@@ -58,40 +58,64 @@ import org.springframework.web.client.RestTemplate;
  */
 @Configuration
 @Conditional(RibbonAutoConfiguration.RibbonClassesConditions.class)
+// RibbonClients这个注解，会导入RibbonClientSpecification，
+// 这里会创建一个default.org.springframework.cloud.netflix.ribbon.RibbonAutoConfiguration默认的配置信息
 @RibbonClients
+// 这里我有个问题：我如果用是Nacos作为注册中心，这个EurekaClientAutoConfiguration会怎么样？
+// 答：这里若类路径缺失EurekaClientAutoConfiguration，Spring Boot 会忽略此顺序约束，不会导致启动失败
 @AutoConfigureAfter(name = "org.springframework.cloud.netflix.eureka.EurekaClientAutoConfiguration")
+// RibbonAutoConfiguration在配置前加载
 @AutoConfigureBefore({LoadBalancerAutoConfiguration.class, AsyncLoadBalancerAutoConfiguration.class})
+// RibbonEagerLoadProperties: 配置一些核心服务
+// ribbon:
+//		eager-load:
+//		enabled: true
+//		clients: userservice, orderservice
+// ServerIntrospectorProperties: 表示如果我的服务实例ServiceInstance开启了开启了Secure，它会去取securePorts的端口
 @EnableConfigurationProperties({RibbonEagerLoadProperties.class, ServerIntrospectorProperties.class})
+// | `value`           | 监听的配置项路径 (`spring.cloud.loadbalancer.ribbon.enabled`)
+// | `havingValue`     | 要求配置值必须等于`"true"`才生效
+// | `matchIfMissing`  | 关键！如果配置项不存在，默认视为`true`（保持向后兼容）
 @ConditionalOnProperty(value = "spring.cloud.loadbalancer.ribbon.enabled", havingValue = "true", matchIfMissing = true)
 public class RibbonAutoConfiguration {
-
-	public RibbonAutoConfiguration() {
-		System.out.println("RibbonAutoConfiguration");
-	}
 
 	/**
 	 * 是由标记了{@link RibbonClients} 注解的类，解析获取的。参考：{@link RibbonClientConfigurationRegistrar} 源码解析
 	 * <p>
-	 * 前置条件：使用Nacos作为注册中心，使用Ribbon作为客户端负载均衡器
-	 * configurations会加载两个对象：RibbonAutoConfiguration、NacosRibbonClientConfiguration
+	 * 使用Nacos作为注册中心，使用Ribbon作为客户端负载均衡器
+	 * configurations会加载两个对象：
+	 * default.org.springframework.cloud.netflix.ribbon.RibbonAutoConfiguration、
+	 * default.com.alibaba.cloud.nacos.ribbon.RibbonNacosAutoConfiguration
 	 * </p>
 	 */
 	@Autowired(required = false)
 	private List<RibbonClientSpecification> configurations = new ArrayList<>();
 
 	/**
-	 * 饥饿加载配置
+	 * 饥饿加载的配置
 	 */
 	@Autowired
 	private RibbonEagerLoadProperties ribbonEagerLoadProperties;
 
+	/**
+	 * 注册一个健康检测的端点
+	 *
+	 * @return HasFeatures
+	 */
 	@Bean
 	public HasFeatures ribbonFeature() {
 		return HasFeatures.namedFeature("Ribbon", Ribbon.class);
 	}
 
+
 	/**
-	 * 创建微服务父子容器，以及创建负载均衡器
+	 * Rabbit Client Factory
+	 * <p>
+	 *     它将贯穿整个调用链路。
+	 *     Application -> ServiceA  ()  ==> SpringClientFactory.getXxx去获取对应的Client
+	 *     Application -> ServiceB  ()
+	 *     Application -> ServiceC  ()
+	 * </p>
 	 *
 	 * @return
 	 */
@@ -99,6 +123,7 @@ public class RibbonAutoConfiguration {
 	@ConditionalOnMissingBean
 	public SpringClientFactory springClientFactory() {
 		SpringClientFactory factory = new SpringClientFactory();
+		// 注入用户通过@RibbonClient定义的所有配置类
 		factory.setConfigurations(this.configurations);
 		return factory;
 	}
